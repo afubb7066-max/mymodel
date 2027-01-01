@@ -794,3 +794,392 @@ VAE: wan_2.1_vae.safetensors → پوشهٔ vae/
 
 پیشنهاد عملی برای شروع: اول TI2V-5B رو بگیر (سبک، سریع، هم متن هم عکس رو پشتیبانی می‌کنه)، بعد اگه به audio-driven نیاز داشتی S2V-14B (fp8_scaled) رو اضافه کن. A14B‌های سنگین‌تر رو فقط اگه کیفیت TI2V-5B کافی نبود و حاضری صبر بیشتری برای رندر بکشی دانلود کن.
 ````
+
+
+تحلیل جدید:
+[https://github.com/afubb7066-max/mymodel/blob/main/README.md](https://github.com/afubb7066-max/mymodel/blob/main/README.md) برسی کن
+
+من الان دارم بخش مدل های تولید ویدیو کامل میکنم چه مدل هایی دانلود کنم که همه مدل های قوی داشته باشم و بتونم همه لورا ها هم اجرا کنم 
+
+Worked for 2m 52s, 10 steps
+
+بررسی کامل شد. خلاصه وضعیت و لیست پیشنهادی:
+
+وضعیت ریپو شما
+
+[README.md](http://README.md) فقط یک صفحهٔ ایندکس سه‌خطیه و کل کاتالوگ واقعی در [models.md](http://models.md) است — که کاملاً درست نوشته شده و وضعیت سیستم شما (RTX 3060 با 12GB VRAM و 32GB RAM) هم در آن ثبت است.
+
+بخش ویدیو که الان دارید (کامل‌تر از چیزی که فکر می‌کنید):
+
+MiniMax H3 — fl2va + ref2va (INT8)، لوراهای Turbo هشت‌مرحله‌ای هر دو حالت، ControlNet Union، VAE صدا/ویدیو، انکودر Qwen3-VL-32B NVFP4 ✅
+
+Pika H3 Flex — fl2va + ref2va + لوراهای Turbo چهارمرحله‌ای ✅
+
+LTX-2.3 22B — نسخهٔ GGUF با Q4_K_M، لوरای Distilled، آپ‌اسکیلر مکانی، VAE صدا/ویدیو، انکودر Gemma 3، و taeltx2_3 برای دیکود سریع ✅
+
+LTX-2 نسخهٔ 19B روی درایو I ✅
+
+ابزارهای جانبی: RIFE و RelayVSR ✅
+
+نکتهٔ کلیدی دربارهٔ «اجرای همهٔ لوراها»
+
+لوراها به معماریِ مدل پایه گره خورده‌اند — لورای Wan روی LTX اجرا نمی‌شود و برعکس. یعنی «همهٔ لوراها» = باید مدل پایهٔ هر خانواده را داشته باشید. شما ۲ خانواده از ۳ ستون اصلی را دارید؛ تنها شکاف بزرگ Wan 2.2 است که بزرگ‌ترین اکوسیستم لورا (Civitai) را دارد.
+
+لیست دانلود (به ترتیب اولویت، متناسب با 12GB)
+
+۱) Wan 2.2 — ضروری
+
+فایلپوشهحجم تقریبیumt5_xxl_fp8_e4m3fn_scaled.safetensorstext_encoders6.7GBwan_2.1_vae.safetensors (برای 14B)vae0.5GBwan2.2_vae.safetensors (برای 5B)vae1.4GBwan2.2_ti2v_5B_fp16.safetensorsdiffusion_models10GB14B T2V و I2V (high+low noise) GGUF Q4_K_M از کالکشن QuantStackunet~46GB
+
+نسخهٔ 5B TI2V برای کارت 12GB انتخاب رسمی است (تست‌ها روی I2V با 12GB فقط ۸-۹ گیگ VRAM مصرف کرده).
+
+14B را حتماً GGUF بگیرید نه fp8 scaled (هر فایل fp8 حدود 14.3GB است و با 32GB رم، آفلود کردنش خیلی کند می‌شود). فایل‌های GGUF مثل نسخهٔ I2V-A14B نیاز به نود ComfyUI-GGUF دارند که احتمالاً برای LTX 2.3 GGUF از قبل دارید.
+
+لوراهای سرعت: LightX2V / CausVid چهارمرحله‌ای مخصوص Wan 2.2 — استانداردِ افکت زدنِ سرعت در این اکوسیستم است.
+
+اختیاری: Wan2.2-Animate-14B GGUF برای انیمیت/جایگزینی کاراکتر (Q4_K_M حدود 11.5GB).
+
+فهرست رسمی فایل‌ها: ComfyUI_examples/wan22
+
+۲) LTX-2.5 — ارتقای همان خانوادهٔ LTX
+
+از نسخهٔ 2.3 که دارید قوی‌تر و سریع‌تر است (نسخهٔ distilled روی 5090 حدود 24 ثانیه در مقابل 137 ثانیهٔ Wan 5B). نسخهٔ GGUF از حدود 8.5GB موجود است، اما یک انکودر سفارشی Gemma 4 12B و دو VAE ویدیو لازم دارد — فایل‌های دقیق در مستندات رسمی LTX-2.5 کامفیو لیست شده. ⚠️ نکتهٔ مهم برای شما: دیکودر کامل آن قابل آفلود نیست و OOM می‌دهد — مثل کاری که با taeltx2_3 برای نسخهٔ 2.3 کردید، باید از VAE سبک‌تر استفاده کنید.
+
+۳) اختیاری — HunyuanVideo 1.5
+
+سومین خانواده؛ برای چهره‌ها و فوتورئالیسم قوی است و با آفلود روی کارت‌های 14GB می‌گذرد. اولویتش بعد از Wan و LTX-2.5 است.
+
+۴) دانلود نکنید
+
+SVD، Mochi، CogVideoX و AnimateDiff قدیمی شده‌اند؛ Wan 2.1 هم جداگانه لازم نیست (اکثر لوراهایش روی 2.2 کار می‌کنند و فقط VAE‌اش را می‌گیرید).
+
+هشدار برای سیستم شما
+
+سخت‌افزار شما مشکل VRAM ندارد، مشکل رم 32GB است: تست مقایسهٔ 2026 نشان می‌دهد گراف‌های H3 و LTX به‌طور کامل حدود 40GB فایل لود می‌کنند. جمعِ دانلودهای بالا حدود ۹۰-۱۰۰ گیگ است، پس هم دیسک و هم رم را در نظر بگیرید. به همین دلیل همه‌جا نسخهٔ GGUF/Kوانت را پیشنهاد دادم — استراتژی‌ای که در کاتالوگ فعلی‌تان (نسخه‌های int8/fp4/Q4) درست پیش رفته و ادامه‌اش بدهید.
+
+اگر بخواهید، می‌توانم همین لیست را به‌صورت یک بخش «دانلودهای پیشنهادی» به [models.md](http://models.md) در ریپو‌تان اضافه کنم (کامیت قبل از اعمال در وب به تأیید شما می‌رسد).
+
+با توجه به تغییرات جدید در تاریخچه گفتو گو [https://github.com/afubb7066-max/mymodel/blob/main/search_history.md](https://github.com/afubb7066-max/mymodel/blob/main/search_history.md) برسی کن و بگو AMXELA-Official/ltx25-minimax-h3-12gb-vram-comfyui لینک دانلودشو بده
+
+ننوشته برای چند گیگ رم بهینه هست؟
+
+LTX-2.5 به غیر از اون سه مدل به مدل دیگه ای نیاز نداره؟
+
+مدل های T2V-A14B که MoE هستن نباید سریع تر باشن|؟
+
+برای Wan 2.2 ورکفلو نیست که برای 12 گیگ ویرم بهینه باشه و هر 5 حالت داشته باشه ؟  
+
+دو تا ورکفلو معرفی کن ییکی برای 2.5 یکی برای ون که برای 12 گیگ ویرم بهینه شده باشن و همه امکانات اون مدل هم ارائه بدن یعنی امکاناتی حذف نشده باشه 
+
+Worked for 3m 44s, 12 steps
+
+بررسی کامل شد — همهٔ پاسخ‌ها آماده است:
+
+۱) لینک دانلود AMXELA-Official
+
+این یک ریپوی GitHub است (نه مدل — ورکفلو + نودهای کاستوم + مستندات):
+
+[github.com/AMXELA-Official/ltx25-minimax-h3-12gb-vram-comfyui](http://github.com/AMXELA-Official/ltx25-minimax-h3-12gb-vram-comfyui) — دانلود ZIP. داخلش دو فایل ورکفلو (ltx25_q3km_stageA_sample.json + ltx25_q3km_stageB_decode.json) و نود raw_latent_[bridge.py](http://bridge.py) لازم است.
+
+۲) «برای چند گیگ رم بهینه هست؟» — جواب: ننوشته
+
+در README اشتیاق هیچ عدد رمی ذکر نشده، فقط مشخصات دستگاه تست: RAM 64GB، لینوکس، RTX 3060 12GB. یعنی با رم 32GB شما جا تنگ‌تر است (آن ورکفلو انکودر 12B را روی CPU انکود می‌کند و مصرف رم دارد). دو نکته:
+
+تست آن فقط روی لینوکس بوده و خودش هشدار می‌دهد رفتار آلوکاتور در ویندوز ممکن است فرق کند (شما ویندوز portable دارید).
+
+اما ورکفلویی که در بخش ۴ معرفی می‌کنم دقیقاً روی RTX 3060 + رم 32GB تست شده — یعنی دقیقاً سیستم شما.
+
+۳) LTX-2.5 فقط سه مدل نیاز دارد؟ — نه، این‌ها هم لازم‌اند
+
+فایلپوشهحجموضعیت شماترنسفورمِر Distilled 22Bdiffusion_models18.7GB (nvfp4) یا GGUF Q3_K_Mدانلودgemma4-12b-with-proj-ltx-2.5 انکودرtext_encoders15.4GB int8دانلودltx-2.5-video-vae-bf16vae1.5GBدانلودltx-2.5-audio-vae-bf16vae0.4GBدانلودltx-2.5-latent-spatial-upscaler-x2-bf16-1.0latent_upscale_models1.0GBدانلود (برای T2V/I2V)SDPose + RT-DETR (حالت Pose)checkpoints / diffusion_models2GBداریدRelayVSR x2 + فلش VAEdiffusion_models / vae5.3GBداریدIC-LoRAها (12 افکت VFX، سینماگراف، اسلوموشن، و…)loras0.2–1.7GB هرکداماختیاری، فقط آن‌هایی که استفاده می‌کنیدانکودر Prompt Enhancer (gemma4_e2b)text_encoders~5GBاختیاری
+
+ریپوهای Lightricks در HuggingFace gated هستند — برای پروژهٔ آفلاین‌تان همین حالا با اینترنت وارد شده و دکمهٔ Accept را بزنید، وگرنه دانلود fail می‌شود.
+
+۴) T2V-A14B که MoE است چرا سریع‌تر نیست؟
+
+چون MoE در Wan 2.2 مثل MoE در LLM‌ها نیست. در LLM، اکسپرت‌ها هم‌زمان و موازی روی توکن‌ها کار می‌کنند → سرعت. اما در Wan دو اکسپرت بر اساس سطح نویز (زمان) تقسیم شده‌اند و پشت سر هم اجرا می‌شوند: اکسپرت high-noise مراحل اولیهٔ دی‌نویز را می‌سازد، اکسپرت low-noise مراحل آخر را. هیچ موازی‌سازی وجود ندارد — هر استپ هنوز یک مدل کامل 14B است. نتیجه:
+
+سرعت ≈ همان مدل متراکم 14B و روی کارت 12GB حتی کندتر، چون دو فایل 14B باید در وسط تولید جابه‌جا (swap) شوند.
+
+فایده‌اش کیفیت است (حرکت بهتر در مراحل اول، جزئیات بهتر در مراحل آخر) + اینکه اکثر LoRAهای Civitai برای همین نسخه ساخته شده‌اند.
+
+مسیر سریع روی سیستم شما: TI2V-5B (متراکم و سبک) یا A14B + LoRA تسریع LightX2V چهارمرحله‌ای.
+
+۵) ورکفلوی Wan 2.2 با هر ۵ حالت در یک فایل؟ — وجود ندارد و منطقی هم نیست
+
+پنج حالت فایل‌های مدل متفاوتی می‌خواهند (5B، چهار اکسپرت A14B، S2V، Animate ≈ 60GB+ مدل)؛ یک گراف واحد عملاً نمی‌شود. اما نویسندهٔ همین ورکفلوی MiniMax فعلی شما (The_frizzy1) یک ریپوی کامل دارد: Thefrizzy1/The_frizzy1-Workflows — 67 ورکفلو، همهٔ نام مدل‌ها از خود JSON استخراج و همهٔ 419 لینک تست شده.
+
+۶) دو ورکفلو نهایی برای شما
+
+الف) LTX-2.5: LTX 2.5 Ultimate · 12GB (v3.2.1)
+
+صفحهٔ CivitAI: ltx-25-ultimate-12gb — داخل ریپوی بالا: workflows/ltx/ltx-2.5-ultimate-12gb
+
+همهٔ حالت‌ها در یک فایل با یک Dropdown: T2V، I2V، فریم اول+آخر (FLF)، کنترل Pose، 12 LoRA افکت (حذف شخص، شب و روز، آب، آلفا، رنگ‌آمیزی، Restore…)، سینماگراف، اسلوموشن، آپ‌اسکیل RelayVSR ×2، و خروجی صدادار
+
+فقط نودهای هستهٔ ComfyUI، تست‌شده روی RTX 3060 12GB + رم 32GB (دقیقاً سیستم شما)
+
+RelayVSR، SDPose و RT-DETR مورد نیازش را از قبل دارید ✅
+
+ب) Wan 2.2: مجموعهٔ سه‌تایی (پوشش کامل ۵ حالت، همهٔ 12GB بهینه)
+
+ورکفلوحالت‌هاوضعیت تستWan 2.2 GGUF Low-VRAMT2V + I2V + TI2V-5B (۳ حالت در یک فایل)حتی روی 4GB اجرا شدهWan Animate Ultimate · 12GBAnimate (جایگزینی/انیمیت کاراکتر)RTX 3060 12GB + رم 32Wan 2.2 S2V · 12GBصدا/آهنگ → ویدیوی لیپ‌سینک«تأیید نشده» روی 12GB
+
+مدل‌های لازم Wan (GGUF از QuantStack و bullerwins): چهار اکسپرت T2V/I2V در Q4_K_M (~9.7GB هرکدام — با رم 32GB از Q2_K پیش‌فرضِ ورکفلو بهتر است)، 5B در Q5_1، S2V فقط نسخهٔ fp8 16.4GB دارد (GGUF ندارد)، Animate در Q5_K_S (12.3GB)، به‌همراه umt5_xxl، دو VAE، wav2vec2 و LoRAهای LightX2V — جمع ≈ 75-85GB.
+
+نکتهٔ جالب: ورکفلو S2V عمداً LoRA سرعت lightx2v را حذف کرده چون در تست‌ها صورت را بی‌حرکت و دست‌ها را له کرده — یعنی «همه امکانات بدون افت کیفیت».
+
+ابزار طلایی این ریپو: python scripts/[frizzy.py](http://frizzy.py) doctor wan2.2/gguf-lowvram — خودش ComfyUI را پیدا می‌کند، مدل‌ها را در پوشهٔ درست دانلود و نودها را نصب می‌کند؛ برای جعبه‌ابزار آفلاین شما ایده‌آل است.
+
+جمع‌بندی: به‌جای ورکفلوی AMXELA (تست روی لینوکس/رم64)، برای LTX-2.5 همان Ultimate 12GB همین نویسنده را بگیرید — همان سبک ورکفلوی فعلی H3 شما. اگر بخواهید این فهرست نهایی را به [models.md](http://models.md) ریپو‌تان اضافه کنم، بگویید.
+
+منابع: AMXELA README · The_frizzy1-Workflows · LTX 2.5 Ultimate در CivitAI · مستندات رسمی LTX-2.5 · کالکشن GGUF وَن QuantStack
+
+لینک ورک فلو های نهایی برای دو مودل بده که فکر کنم برای ون 3 تا ورک فلو شد
+
+و بعد لینک مدل هارو همرو بده که به بردامه دانلود منیجر اضافه کنم که دانلود کنه حدودا چقدر حجم دارن ؟ مدل ltx 2 پاک کنم قدیمی شده ؟ 
+
+Worked for 4m 25s, 7 steps
+
+Changed 1 file
+
+بله، درست حدس زدید — Wan سه ورکفلو است (چون هر ۵ حالت در یک فایل جا نمی‌شود). همهٔ چیزها:
+
+لینک ورکفلوها (۴ ورکفلو نهایی)
+
+LTX-2.5 (یک فایل، همهٔ حالت‌ها):
+
+LTX 2.5 Ultimate 12GB در CivitAI — یا پوشهٔ GitHub
+
+Wan 2.2 (سه فایل، پوشش هر ۵ حالت):
+
+ورکفلوحالت‌هالینکWan 2.2 GGUF Low-VRAMT2V + I2V + TI2V-5BCivitAI · GitHubWan Animate Ultimate 12GBAnimateGitHubWan 2.2 S2V 12GBصدا → ویدیو (لیپ‌سینک)GitHub
+
+داخل هر پوشهٔ GitHub، فایل [README.md](http://README.md) (راهنما) و [downloads.md](http://downloads.md) (جدول دقیق مدل‌ها) هست.
+
+لینک‌های مدل — فایل آماده برای دانلود منیجر
+
+model_download_links.txt — ۳۸ لینک مستقیم، هر خط یکی، مرتب بر اساس اولویت. کافیست در IDM با Import باز کنید.
+
+حجم‌ها:
+
+بخشحجمLTX-2.5 — ۵ فایل اصلی (مدل nvfp4 18.7 + انکودر 15.4 + دو VAE 1.9 + آپ‌اسکیلر 1.0)~37GBWan مشترک (دو انکودر 13.4 + دو VAE 1.7 + مدل 5B 4.5)**20GBT2V + I2V چهار اکسپرت Q4_K_M (9.65 هرکدام)~39GBLoRAهای سرعت LightX2V3GBWan Animate (مدل int8 16.7 + clip_vision 1.3 + VAE 0.3 + relight 1.4)**20GB**Wan S2V (مدل fp8 16.4 + wav2vec2 0.6)~17GBاختیاری: ۱۵ LoRA افکت LTX + GGUF جایگزین Animate~15GBجمع کل (بدون اختیاری‌ها)~135GB**
+
+نکتهٔ صرفه‌جویی: دو انکودر (umt5_xxl و t5xxl_um) در واقع همان UMT5-XXL هستند با اسم فایل متفاوت برای دو ورکفلو — اگر بخواهید، اول فقط یکی را دانلود کنید و کپی‌برداری با اسم دوم را تست کنید؛ اگر ورکفلو لود شد، 6.7GB صرفه‌جویی می‌شود. اگر فضا کم بود، اکسپرت‌های T2V/I2V را می‌توانید Q2_K (5.3GB، در فایل جایگزین نیست — از این ریپوها بگیرید) دانلود کنید و بعداً Q4 را جایگزین کنید.
+
+یک هشدار مهم برای دانلود منیجر
+
+تمام لینک‌های Lightricks (LTX-2.5 و LoRAها) gated هستند: IDM بدون لاگین HF پیام 401 می‌دهد. برای این‌ها یا IDM را با افزونهٔ مرورگر و لاگین HF استفاده کنید، یا با دستور huggingface-cli download Lightricks/LTX-2.5 --include "..." با توکن دانلود کنید. لینک‌های Wan/QuantStack/Comfy-Org همه آزاد (Apache) هستند و مستقیم در IDM کار می‌کنند. همان لایسنس‌ها را هم قبلاً گفتم: صفحهٔ LTX را یک بار باز کنید و Accept بزنید.
+
+LTX-2 قدیمی را پاک کنم؟
+
+بله، منطقی است — ولی فقط بعد از اینکه LTX-2.5 دانلود و تست شد (قانون خودتان: اول تست، بعد حذف). ترتیب پیشنهادی:
+
+حذف امن: ltx-2-19b-distilled-fp8.safetensors + ltx-2-spatial-upscaler-x2-1.0 — کاملاً با 2.3 و 2.5 جایگزین شده‌اند (~20GB آزاد می‌شود).
+
+با احتیاط: پوشهٔ I:/ltx2/gemma/gemma-3-12b-it-bnb-4bit احتمالاً فقط برای ورکفلوی 19B قدیمی است (انکودر LTX-2.3 شما همان gemma_3_12B_it_fp4_mixed روی C است) — اول LTX-2.3 را یک بار اجرا کنید، اگر بدون این پوشه کار کرد، حذفش کنید (~8-9GB دیگر).
+
+نگه دارید: LTX-2.3 را حذف نکنید — روزمره و سریع‌تر از 2.5 روی کارت شماست و اکوسیستم LoRA 2.3 پشتیبانش است.
+
+جمعاً حدود 30GB آزاد می‌کنید که بخشی از 135GB دانلود جدید را جبران می‌کند.
+
+1 artefact
+
+model_download_linksText Document
+
+[https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/ltx/ltx-2.5-ultimate-12gb/The_frizzy1_ltx-2.5-ultimate-12gb_v3.2.1.json](https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/ltx/ltx-2.5-ultimate-12gb/The_frizzy1_ltx-2.5-ultimate-12gb_v3.2.1.json)
+
+[https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-i2v-14b_v1.0.1.json](https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-i2v-14b_v1.0.1.json)
+
+[https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-t2v-14b_v1.0.1.json](https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-t2v-14b_v1.0.1.json)
+
+[https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/animate-ultimate/The_frizzy1_wan-animate-ultimate_v2.0.2.json](https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/animate-ultimate/The_frizzy1_wan-animate-ultimate_v2.0.2.json)
+
+[https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/s2v-12gb/The_frizzy1_wan-2.2-s2v-12gb_v1.0.0.json](https://github.com/Thefrizzy1/The_frizzy1-Workflows/blob/main/workflows/wan2.2/s2v-12gb/The_frizzy1_wan-2.2-s2v-12gb_v1.0.0.json)
+
+این ها ورک فلو های نهایی هستن؟
+
+من بهترین کیفیتو میخوام و تاجایی که میدونم از q4 کمتر معمولا افت قابل تشخیصه جا دارم ولی اگه فایل تکراری و هششون برابر یکی دانلود میکنه و دومی هارد لینک میکنم که فضا الکی اشقال نشه 
+
+Worked for 3m 37s, 13 steps
+
+Changed 1 file
+
+بله — هر ۵ فایل JSON را تأیید کردم
+
+هر پنج لینکی که فرستادید دقیقاً موجود و آخرین نسخه هستند:
+
+فایل JSONوضعیتThe_frizzy1_ltx-2.5-ultimate-12gb_v3.2.1.jsonتأییدThe_frizzy1_wan-2.2-t2v-14b_v1.0.1.jsonتأییدThe_frizzy1_wan-2.2-i2v-14b_v1.0.1.jsonتأییدThe_frizzy1_wan-animate-ultimate_v2.0.2.jsonتأییدThe_frizzy1_wan-2.2-s2v-12gb_v1.0.0.jsonتأیید
+
+یک نکته: پوشهٔ gguf-lowvram فقط دو JSON دارد (T2V و I2V) — برای TI2V-5B فایل جدا ندارد. حالت 5B را با template داخلی خود ComfyUI اجرا کنید و Wan2.2-TI2V-5B-Q5_1.gguf را در لودر همان template انتخاب کنید (خود ورکفلو هم همین را توصیه کرده).
+
+بهترین کیفیت ممکن روی سیستم شما
+
+حدس شما درست است — زیر Q4 افت محسوس است. لیست فعلی همان بهترین کیفیتِ عملی برای 12GB است:
+
+مدلانتخابتوضیحT2V/I2V 14BQ4_K_M (9.65GB)سقف راحت روی 12GB. فقط این یکی جا برای VAE و لود باقی می‌گذاردAnimateint8 (16.7GB)از هر GGUF باکیفیت‌تر است — همین در لیست است ✅S2Vfp8 (16.4GB)نسخهٔ بالاتری اصلاً وجود ندارد ✅LTX-2.5nvfp4 (18.7GB)نسخهٔ int8 22B باکیفیت‌تر است ولی ~23GB فایل است و با رم 32GB عملاً خفه می‌شود — نگیرید
+
+اگر خواستید یک پله بالاتر را امتحان کنید (روی I2V که بیشتر استفاده می‌کنید): Q5_K_S (10.1GB) — لینک‌ها فقط اسم quant را در همان URL عوض می‌کنند:
+
+text
+
+[https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_S.gguf](https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_S.gguf)
+
+[https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_S.gguf](https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_S.gguf)
+
+(Q5_K_M و بالاتر را با رم 32GB امتحان نکنید.) Q5_K_S را در فایل نگذاشتم که موقع Import اشتباهی هر دو quant دانلود نشوند.
+
+طرح hardlink شما — چک کردم، دقیقاً جواب می‌دهد
+
+سه فایل انکودر بایت‌به‌بایت یکسان‌اند (هم‌حجم 6,735,906,897 بایت، هم‌SHA256 c3355d30...204f68):
+
+t5xxl_um_fp8_e4m3fn_scaled.safetensors (calcuis) = umt5_xxl_fp8_e4m3fn_scaled.safetensors (هر دو ریپوی Comfy-Org)
+
+پس: فقط یکی دانلود کنید (خط calcuis را از فایل لینک‌ها حذف کردم — نسخهٔ به‌روز شده بالا است)، بعد در CMD:
+
+text
+
+mklink /H "C:\...\ComfyUI\models\text_encoders\t5xxl_um_fp8_e4m3fn_scaled.safetensors" "C:\...\ComfyUI\models\text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+
+(نیاز به دسترسی ادمین ندارد؛ فقط باید روی همان درایو باشد) → 6.7GB صرفه‌جویی.
+
+VAEها یکسان نیستند: wan_2.1_vae (254MB، هش 2fc39d31...) و wan2.2_vae (1.4GB) دو فایل جدا هستند — هر دو لازم‌اند. فایل Wan2_1_VAE_bf16 ریپوی Animate را نتوانستم هش‌اش را بگیرم (دو بار خطا داد)، ولی حجمش با wan_2.1_vae فرق دارد (0.3 در برابر 0.25GB) پس احتمالاً فایل جداست — فقط نیم گیگ جمعاً، درگیرش نشوید.
+
+روش شما برای هر جفت مشکوک دیگر درست است: SHA256 هر فایل در صفحهٔ blob خودش در HF نوشته شده، و برای فایل‌های لوکال با certutil -hashfile FILE SHA256 مقایسه کنید. توی مجموعهٔ فعلی خودتان هم taeltx2_3.safetensors در دو پوشهٔ vae/ و vae_approx/ تکرار شده — اگر هش‌شان برابر بود، همان‌جا هم hardlink بزنید.
+
+جمع نهایی بعد از dedup: حدود 128GB (فایل لینک‌ها حالا ۳۷ لینک است، مرتب بر اساس اولویت).
+
+1 artefact
+
+model_download_linksText Document
+
+برسی کن و لینک دقیقی خود ورک فلو بده TI2V-5B کار میکنه توشون ؟ فقط 5b پارامتری داره یا بیشتر هم داره؟
+
+اگر خواستید یک پله بالاتر را امتحان کنید (روی I2V که بیشتر استفاده می‌کنید): Q5_K_S (10.1GB) — لینک‌ها فقط اسم quant را در همان URL عوض می‌کنند: اگه خیلی فرقی نداره از لحاض کیفیت که نمیخواد q4 سریع تره ولی اگه خیلی کیفیتش بهتره و قابل تشخیصه q5 دانلود کنم  
+
+لینک دانلود همه ورکفلو ها و همه مدل هارو بده بدم دامنلود بشه 
+
+Worked for 3m 27s, 7 steps
+
+Changed 1 file
+
+۱) TI2V-5B در ورکفلوها کار می‌کند؟ — بله، دو JSON اختصاصی دارد
+
+پوشهٔ source همان ورکفلو، دو فایل اختصاصی 5B دارد که هر دو لینک‌شان را چک و تأیید کردم (HTTP 200):
+
+Wan2.2- 5B T2V.json
+
+Wan2.2- 5B I2V.json
+
+طبق README خود ورکفلو: مسیر 5B تک‌فایلی است و با offload روی حدود 8GB اجرا می‌شود — یعنی روی کارت 12GB شما راحت. فقط یادتان باشد 5B با VAE متفاوت (wan2.2_vae) کار می‌کند که در همان JSON تنظیم شده (و آن را در لیست مدل‌ها دارید).
+
+همهٔ JSONها به‌علاوهٔ READMEها و جدول‌های [downloads.md](http://downloads.md) را با یک دانلود می‌گیرید: ZIP کامل ریپو
+
+۲) TI2V فقط 5B دارد یا بیشتر؟ — فقط 5B
+
+در خانوادهٔ Wan 2.2 مدلِ ترکیبیِ «هم متن، هم عکس» فقط TI2V-5B است و نسخهٔ 14B ندارد. دلیلش معماری انتشار است: مدل‌های بزرگ 14B به دو مدل جداگانه تقسیم شده‌اند — T2V-A14B (فقط متن) و I2V-A14B (فقط عکس) — به‌علاوهٔ دو مدل تخصصی Animate-14B و S2V-14B. پس «TI2V با کیفیت بالاتر» وجود ندارد؛ اگر کیفیتِ حالتِ ترکیبی برایتان مهم شد، همان I2V-A14B را با عکس شروع کنید (ورکفلویش را دارید) — خروجی 14B از 5B به‌وضوح بهتر است.
+
+۳) Q4 یا Q5؟ — بمان سر Q4_K_M، دانلود Q5 لازم نیست
+
+با توجه به اجماع جامعه، تفاوت Q4_K_M با Q5_K_S/M در ویدیو به‌سختی قابل تشخیص است (راهنمای کوانت‌ها: «تفاوت Q4_K_M به Q5_K_M به‌سختی دیده می‌شود») و جهش‌های واقعی کیفیت زیر Q4 (افت واضح در Q3 به پایین) و نزدیک Q8 (عملاً بی‌افت) اتفاق می‌افتد. روی کارت شما Q4_K_M هم سریع‌تر است، هم headroom برای VAE و decode باقی می‌گذارد. بنچمارک A/B رسمی مخصوص Wan پیدا نکردم، پس پیشنهاد عملی: فعلاً فقط Q4_K_M؛ اگر روزی در جزئیات ریز (متن، دست، بافت) مشکل دیدی، فقط جفت I2V را با Q5_K_S امتحان کن — لینک‌هایش را در پیام قبل داده‌ام.
+
+بستهٔ نهایی دانلود — همه‌چیز در یک فایل
+
+model_download_links.txt — به‌روز شد: ۴۵ لینک، همه با تست HTTP 200:
+
+بخشتعداد لینکحجمورکفلوها (ZIP + ۷ JSON: شامل دو 5B)۸چند مگابایتLTX-2.5 اصلی۵37GBWan مشترک + 14Bها (Q4_K_M) + 5B + LoRAهای سرعت۱۰63GBAnimate + S2V۶37GBاختیاری: ۱۵ LoRA افکت LTX + GGUF جایگزین Animate۱۶15GBجمع (بدون اختیاری‌ها)~128GB
+
+سه یادآوری کوتاه: خط اول (ZIP) شامل README و docs هر ورکفلوست — بعد از دانلود بخوانیدشان. نودهای کاستوم هر ورکفلو را از ComfyUI Manager نصب کنید (لیست دقیق در README هر پوشه). و لینک‌های Lightricks را با لاگین HF (بعد از Accept لایسنس) دانلود کنید، وگرنه IDM خطای 401 می‌دهد.
+
+منابع: README ورکفلو gguf-lowvram · ComfyUI_examples Wan 2.2 · راهنمای کوانت GGUF · Q4_K_S vs K_M · بحث Reddit دربارهٔ انتخاب کوانت Wan
+
+[https://github.com/Thefrizzy1/The_frizzy1-Workflows/archive/refs/heads/main.zip](https://github.com/Thefrizzy1/The_frizzy1-Workflows/archive/refs/heads/main.zip)
+
+[https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/ltx/ltx-2.5-ultimate-12gb/The_frizzy1_ltx-2.5-ultimate-12gb_v3.2.1.json](https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/ltx/ltx-2.5-ultimate-12gb/The_frizzy1_ltx-2.5-ultimate-12gb_v3.2.1.json)
+
+[https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-t2v-14b_v1.0.1.json](https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-t2v-14b_v1.0.1.json)
+
+[https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-i2v-14b_v1.0.1.json](https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/The_frizzy1_wan-2.2-i2v-14b_v1.0.1.json)
+
+[https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/source/Wan2.2-%205B%20T2V.json](https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/source/Wan2.2-%205B%20T2V.json)
+
+[https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/source/Wan2.2-%205B%20I2V.json](https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/gguf-lowvram/source/Wan2.2-%205B%20I2V.json)
+
+[https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/animate-ultimate/The_frizzy1_wan-animate-ultimate_v2.0.2.json](https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/animate-ultimate/The_frizzy1_wan-animate-ultimate_v2.0.2.json)
+
+[https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/s2v-12gb/The_frizzy1_wan-2.2-s2v-12gb_v1.0.0.json](https://raw.githubusercontent.com/Thefrizzy1/The_frizzy1-Workflows/main/workflows/wan2.2/s2v-12gb/The_frizzy1_wan-2.2-s2v-12gb_v1.0.0.json)
+
+[https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-nvfp4.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-nvfp4.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors)
+
+[https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q5_1.gguf](https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q5_1.gguf)
+
+[https://huggingface.co/bullerwins/Wan2.2-T2V-A14B-GGUF/resolve/main/wan2.2_t2v_high_noise_14B_Q4_K_M.gguf](https://huggingface.co/bullerwins/Wan2.2-T2V-A14B-GGUF/resolve/main/wan2.2_t2v_high_noise_14B_Q4_K_M.gguf)
+
+[https://huggingface.co/bullerwins/Wan2.2-T2V-A14B-GGUF/resolve/main/wan2.2_t2v_low_noise_14B_Q4_K_M.gguf](https://huggingface.co/bullerwins/Wan2.2-T2V-A14B-GGUF/resolve/main/wan2.2_t2v_low_noise_14B_Q4_K_M.gguf)
+
+[https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf](https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf)
+
+[https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf](https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf)
+
+[https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Lightx2v/lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank128_bf16.safetensors](https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Lightx2v/lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank128_bf16.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/loras/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors](https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/loras/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/diffusion_models/wan_animate_2_distill_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/diffusion_models/wan_animate_2_distill_int8_convrot.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/clip_vision/clip_vision_h.safetensors](https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/clip_vision/clip_vision_h.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/vae/Wan2_1_VAE_bf16.safetensors](https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/vae/Wan2_1_VAE_bf16.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_animate_14B_relight_lora_bf16.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_animate_14B_relight_lora_bf16.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors)
+
+[https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors](https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control/resolve/main/ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors](https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-Union-Control/resolve/main/ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate/resolve/main/ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Clean-Plate/resolve/main/ltx-2.5-22b-ic-lora-clean-plate-1.0.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Day-To-Night/resolve/main/ltx-2.5-22b-ic-lora-day-to-night-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Day-To-Night/resolve/main/ltx-2.5-22b-ic-lora-day-to-night-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Water-Simulation/resolve/main/ltx-2.5-22b-ic-lora-water-simulation-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Water-Simulation/resolve/main/ltx-2.5-22b-ic-lora-water-simulation-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur/resolve/main/ltx-2.5-22b-ic-lora-deblur-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Deblur/resolve/main/ltx-2.5-22b-ic-lora-deblur-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Decompression/resolve/main/ltx-2.5-22b-ic-lora-decompression-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Decompression/resolve/main/ltx-2.5-22b-ic-lora-decompression-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Colorization/resolve/main/ltx-2.5-22b-ic-lora-colorization-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Colorization/resolve/main/ltx-2.5-22b-ic-lora-colorization-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen/resolve/main/ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Alpha-Gen/resolve/main/ltx-2.5-22b-ic-lora-alpha-gen-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Restore/resolve/main/ltx-2.5-22b-ic-lora-restore-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Restore/resolve/main/ltx-2.5-22b-ic-lora-restore-1.0.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Refine-Details/resolve/main/ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Refine-Details/resolve/main/ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Pixel-Spatial-Upscaler/resolve/main/ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Pixel-Spatial-Upscaler/resolve/main/ltx-2.5-22b-ic-lora-pixel-spatial-upscaler-x2-1.0.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render/resolve/main/ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Layout-To-Render/resolve/main/ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients/resolve/main/ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients/resolve/main/ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph/resolve/main/ltx-2.5-22b-lora-cinemagraph-0.9.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Cinemagraph/resolve/main/ltx-2.5-22b-lora-cinemagraph-0.9.safetensors)
+
+[https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control/resolve/main/ltx-2.5-22b-lora-slow-motion-control-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control/resolve/main/ltx-2.5-22b-lora-slow-motion-control-1.0.safetensors)
+
+[https://huggingface.co/QuantStack/Wan2.2-Animate-14B-GGUF/resolve/main/Wan2.2-Animate-14B-Q5_K_S.gguf](https://huggingface.co/QuantStack/Wan2.2-Animate-14B-GGUF/resolve/main/Wan2.2-Animate-14B-Q5_K_S.gguf)
+
